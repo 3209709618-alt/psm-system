@@ -1,10 +1,13 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>PSM 安全生产标准化管理体系</title>
-    <link rel="stylesheet" href="styles.css?v=29" />
+    <!-- 代码只有一份，放在 https://psm-demo.pages.dev ；这里是同一套界面的镜像入口。
+         好处：两边永远同步，改一次两边都变。api.js 检测到 github.io 域名会自动把接口指到
+         https://psm-demo.pages.dev/api ，所以在这个页面上提交的数据一样进云端数据库。 -->
+    <link rel="stylesheet" href="https://psm-demo.pages.dev/styles.css?v=30" />
   </head>
   <body>
     <a class="skip" href="#page">跳到内容</a>
@@ -66,7 +69,8 @@
       </div>
     </div>
 
-    <script src="data.js?v=2"></script>
-    <script src="app.js?v=19"></script>
+    <script src="https://psm-demo.pages.dev/data.js?v=2"></script>
+    <script src="https://psm-demo.pages.dev/api.js?v=3"></script>
+    <script src="https://psm-demo.pages.dev/app.js?v=24"></script>
   </body>
 </html>
