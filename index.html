@@ -1,0 +1,72 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PSM 安全生产标准化管理体系</title>
+    <link rel="stylesheet" href="styles.css?v=29" />
+  </head>
+  <body>
+    <a class="skip" href="#page">跳到内容</a>
+
+    <aside class="sidebar" id="sidebar" aria-label="要素导航">
+      <div class="brand">
+        <div>
+          <div class="brand__mark">PSM</div>
+          <span class="brand__sub">安全生产标准化管理体系</span>
+        </div>
+        <button class="sidebar__close" id="closeBtn" type="button" aria-label="关闭目录">×</button>
+      </div>
+      <nav class="nav" id="nav" aria-label="四个要素"></nav>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <nav class="tabs" id="tabs" aria-label="四个要素"></nav>
+        <div class="topbar__tools">
+          <span class="envTag" id="envTag">本机</span>
+          <a class="outsBtn" id="outsBtn" href="#/outputs">输出库<span class="outsBtn__n" id="outsCount">0</span></a>
+            <label class="search">
+            <svg class="search__icon" viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.4" />
+              <path d="M10.4 10.4 L14 14" stroke="currentColor" stroke-width="1.4" fill="none" />
+            </svg>
+            <input
+              class="search__input"
+              id="search"
+              type="search"
+              placeholder="搜索要素或事项"
+              autocomplete="off"
+              aria-label="搜索要素或事项"
+            />
+          </label>
+          <button
+            class="topbar__menu"
+            id="menuBtn"
+            type="button"
+            aria-expanded="false"
+            aria-controls="sidebar"
+          >
+            目录
+          </button>
+        </div>
+      </header>
+      <div class="page" id="page"></div>
+    </main>
+
+    <div class="scrim" id="scrim"></div>
+
+    <div class="modal" id="modal" hidden>
+      <div class="modal__box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <header class="modal__hd">
+          <h2 class="modal__title" id="modalTitle"></h2>
+          <button class="modal__x" id="modalClose" type="button" aria-label="关闭">×</button>
+        </header>
+        <div class="modal__body"></div>
+      </div>
+    </div>
+
+    <script src="data.js?v=2"></script>
+    <script src="app.js?v=19"></script>
+  </body>
+</html>
