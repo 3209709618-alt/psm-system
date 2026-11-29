@@ -3,20 +3,17 @@
 **在线地址（同一套系统，两个入口，数据互通）**
 
 - 主站：https://psm-demo.pages.dev
-- 本仓库（镜像）：https://3209709618-alt.github.io/psm-system/
+- 本仓库（演示入口）：https://3209709618-alt.github.io/psm-system/
 
 两边打开看到的是同一份数据——提交的「输出结果」都存在云端 D1 数据库里，手机、电脑、平板任意设备都能看。
 
 ## 这个仓库现在装的是什么
 
-只有 `index.html` 一个页面外壳（外加 `.nojekyll`）。样式、脚本、数据都从 `https://psm-demo.pages.dev` 加载，所以：
-
-- **改代码请改主站的源码**（本地目录 `D:\DSH项目\psm-system`），改完发布到 Cloudflare Pages，这个仓库的页面会同步变化，不需要再动仓库。
-- 仓库里原来那份 `app.js` / `styles.css` / `data.js` 是旧版本，已删除，避免两处各改一份。
+GitHub Pages 的演示页面由本仓库的 `index.html`、`styles.css` 和 `app.js` 提供。业务目录 `data.js`、接口客户端 `api.js` 与输出接口继续从 Cloudflare 主站加载。
 
 ## 输出结果怎么存的
 
-每次在事项页点「输出结果」填写并提交，是**追加一条记录**，不覆盖以前的；提交成功后输入框自动清空，等下一次提交。按钮上的金色数字是这一项已提交的条数。
+每次在功能页点「填写输出记录」填写并提交，是**追加一条记录**，不覆盖以前的；提交成功后输入框自动清空，等下一次提交。按钮上的金色数字是这一项已提交的条数。
 
 - 表：D1 `out_entries(id, key, text, at)`
 - 接口：`GET /api/outputs`、`GET /api/outputs?key=`、`POST /api/outputs`、`DELETE /api/outputs?id=`、`GET /api/outputs.csv`、`GET /api/health`

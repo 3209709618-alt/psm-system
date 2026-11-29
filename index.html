@@ -4,10 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>PSM 安全生产标准化管理体系</title>
-    <!-- 代码只有一份，放在 https://psm-demo.pages.dev ；这里是同一套界面的镜像入口。
-         好处：两边永远同步，改一次两边都变。api.js 检测到 github.io 域名会自动把接口指到
-         https://psm-demo.pages.dev/api ，所以在这个页面上提交的数据一样进云端数据库。 -->
-    <link rel="stylesheet" href="https://psm-demo.pages.dev/styles.css?v=30" />
+    <link rel="stylesheet" href="./styles.css?v=31" />
   </head>
   <body>
     <a class="skip" href="#page">跳到内容</a>
@@ -20,16 +17,16 @@
         </div>
         <button class="sidebar__close" id="closeBtn" type="button" aria-label="关闭目录">×</button>
       </div>
-      <nav class="nav" id="nav" aria-label="四个要素"></nav>
+      <nav class="nav" id="nav" aria-label="四个系统"></nav>
     </aside>
 
     <main class="main">
       <header class="topbar">
-        <nav class="tabs" id="tabs" aria-label="四个要素"></nav>
+        <nav class="tabs" id="tabs" aria-label="四个系统"></nav>
         <div class="topbar__tools">
           <span class="envTag" id="envTag">本机</span>
           <a class="outsBtn" id="outsBtn" href="#/outputs">输出库<span class="outsBtn__n" id="outsCount">0</span></a>
-            <label class="search">
+          <label class="search">
             <svg class="search__icon" viewBox="0 0 16 16" aria-hidden="true">
               <circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.4" />
               <path d="M10.4 10.4 L14 14" stroke="currentColor" stroke-width="1.4" fill="none" />
@@ -38,9 +35,9 @@
               class="search__input"
               id="search"
               type="search"
-              placeholder="搜索要素或事项"
+              placeholder="搜索要素或功能"
               autocomplete="off"
-              aria-label="搜索要素或事项"
+              aria-label="搜索要素或功能"
             />
           </label>
           <button
@@ -71,6 +68,6 @@
 
     <script src="https://psm-demo.pages.dev/data.js?v=2"></script>
     <script src="https://psm-demo.pages.dev/api.js?v=4"></script>
-    <script src="https://psm-demo.pages.dev/app.js?v=24"></script>
+    <script src="./app.js?v=25"></script>
   </body>
 </html>
