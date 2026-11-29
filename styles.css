@@ -1205,35 +1205,38 @@ body.is-locked { overflow: hidden; }
 .out__go:hover { text-decoration: underline; }
 .out__empty { padding: var(--s7) 0; text-align: center; color: var(--ink-3); }
 
-/* 总览与演示路径 */
-.overview { margin-bottom: var(--s6); border-top: 2px solid var(--rule); }
-.overview__head { padding: var(--s5) 0; }
+/* 综合驾驶舱与演示路径 */
 .demoLabel { margin: 0 0 var(--s2); font-size: var(--t-small); font-weight: 700; color: var(--ink-3); }
-.overview__head h1 {
-  margin: 0;
-  font: 400 clamp(28px, 3.4vw, 46px)/1.2 var(--serif);
-}
-.overview__head > p:last-child, .demoLead { margin: var(--s2) 0 0; color: var(--ink-3); }
-.overview__head > p:last-child { max-width: 58ch; }
-.overviewCard {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s2);
+.demoLead { margin: var(--s2) 0 0; color: var(--ink-3); }
+.cockpit { border-top: 2px solid var(--rule); padding-bottom: var(--s5); }
+.cockpit__head { padding: var(--s5) 0; }
+.cockpit__head h1 { margin: 0; font: 400 clamp(30px, 3.4vw, 46px)/1.2 var(--serif); }
+.cockpit__stats, .cockpit__panels { display: grid; gap: var(--s4); }
+.cockpit__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 var(--s4); }
+.cockpit__panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cockpit__stats > div, .cockpit__panel {
+  min-width: 0;
   padding: var(--s4);
   border: 1px solid var(--edge);
-  border-top: 2px solid var(--rule);
   background: var(--canvas-soft);
 }
-.overviewCard h2, .sysHead h2 { margin: 0; font-size: var(--t-h3); }
-.overviewCard p { margin: 0; }
-.overviewCard__count { color: var(--ink-3); font-size: var(--t-small); }
-.overviewCard__result {
-  align-self: stretch;
-  padding: var(--s2) 0;
+.cockpit__stats dt, .cockpit__links span { color: var(--ink-3); font-size: var(--t-small); }
+.cockpit__stats dd { margin: var(--s2) 0 0; font: 400 clamp(24px, 4vw, 44px)/1 var(--serif); }
+.cockpit__panel h2, .sysHead h2 { margin: 0; font-size: var(--t-h3); }
+.cockpit__panel .sampleLabel { margin: 0 0 0 var(--s2); }
+.cockpit__links { list-style: none; margin: var(--s3) 0 0; padding: 0; }
+.cockpit__links a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--s2);
+  padding: var(--s3) 0;
   border-top: 1px solid var(--edge);
+  color: var(--ink);
+  text-decoration: none;
 }
-.overviewCard__result strong { display: block; color: var(--ink-3); font-size: var(--t-small); }
+.cockpit__links a:hover strong { text-decoration: underline; }
+.cockpit__links a::after { content: '→' / ''; grid-area: 1 / 2 / 3; align-self: center; }
+.cockpit__links span { grid-column: 1; }
 .demoAction {
   display: inline-flex;
   gap: var(--s3);
@@ -1290,7 +1293,7 @@ body.is-locked { overflow: hidden; }
 
 @media (max-width: 600px) {
   .flow, .panels { grid-template-columns: minmax(0, 1fr); }
-  .overview { margin-bottom: var(--s5); }
+  .cockpit__panels { grid-template-columns: minmax(0, 1fr); }
   .nb { white-space: normal; }
   .outPage__head, .outPage__meta { flex-wrap: wrap; }
 }

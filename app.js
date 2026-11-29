@@ -69,22 +69,39 @@ function renderSidebar(activeKey, activeElemKey) {
   }).join('');
 }
 
-/* 总览文案和示例仅供展示，不进入输出记录。 */
-function renderOverview(section) {
-  return `
-    <section class="overview" aria-labelledby="overview-title">
-      <header class="overview__head">
-        <p class="demoLabel">PSM · 功能演示</p>
-        <h1 id="overview-title">化工企业安全生产标准化管理体系</h1>
-        <p>面向化工企业，展示如何将安全目标落实到车间和班组、明确岗位责任并组织安全培训。</p>
+/* 驾驶舱的数量来自功能目录，场景仅供演示。 */
+function renderCockpit() {
+  const elementCount = SECTIONS.reduce((total, section) => total + section.elements.length, 0);
+  const functionCount = SECTIONS.reduce((total, section) => total + taskCount(section), 0);
+  pageEl.innerHTML = `
+    <section class="cockpit" aria-labelledby="cockpit-title">
+      <header class="cockpit__head">
+        <p class="demoLabel">PSM · 化工企业安全生产</p>
+        <h1 id="cockpit-title">综合驾驶舱</h1>
       </header>
-      <section class="overviewCard">
-        <h2>${section.name}</h2>
-        <p class="overviewCard__count">${section.elements.length} 个要素 <span aria-hidden="true">·</span> ${taskCount(section)} 项功能</p>
-        <p>涵盖安全领导力、安全生产责任制和安全教育培训。</p>
-        <p class="overviewCard__result"><strong>典型业务成果</strong>车间年度安全工作计划、岗位培训档案</p>
-        <a class="demoAction" href="#/e/${section.id}/0" aria-label="进入演示：${section.name}">进入演示 <span aria-hidden="true">→</span></a>
-      </section>
+      <dl class="cockpit__stats" aria-label="功能目录规模">
+        <div><dt>管理系统</dt><dd>${SECTIONS.length}</dd></div>
+        <div><dt>管理要素</dt><dd>${elementCount}</dd></div>
+        <div><dt>管理功能</dt><dd>${functionCount}</dd></div>
+      </dl>
+      <div class="cockpit__panels">
+        <section class="cockpit__panel" aria-labelledby="cockpit-systems">
+          <h2 id="cockpit-systems">管理系统</h2>
+          <ul class="cockpit__links">
+            ${SECTIONS.map((section) => `
+              <li><a href="#/${section.id}"><strong>${section.name}</strong><span>${section.elements.length} 个要素 · ${taskCount(section)} 项功能</span></a></li>
+            `).join('')}
+          </ul>
+        </section>
+        <section class="cockpit__panel" aria-labelledby="cockpit-scenes">
+          <h2 id="cockpit-scenes">化工现场 <span class="sampleLabel">示例数据</span></h2>
+          <ul class="cockpit__links">
+            <li><a href="${itemHash('risk', 1, 1)}"><strong>原料罐区 · 围堰标识排查</strong><span>安全检查和隐患排查</span></a></li>
+            <li><a href="${itemHash('control', 2, 0)}"><strong>检维修现场 · 动火作业票</strong><span>特殊作业管理</span></a></li>
+            <li><a href="${itemHash('control', 5, 0)}"><strong>生产装置 · 原料输送泵型号变更</strong><span>变更管理</span></a></li>
+          </ul>
+        </section>
+      </div>
     </section>`;
 }
 
@@ -119,7 +136,7 @@ function renderElementPage(section, elem, eIdx) {
 
   pageEl.innerHTML = `
     <header class="itemHead">
-      <nav class="crumb" aria-label="当前位置"><a href="#/${SECTIONS[0].id}">总览</a> <span class="sep">/</span> <a href="#/${section.id}">${section.name}</a> <span class="sep">/</span> <span aria-current="page">${keepParens(elem.name)}</span></nav>
+      <nav class="crumb" aria-label="当前位置"><a href="#/cockpit">综合驾驶舱</a> <span class="sep">/</span> <a href="#/${section.id}">${section.name}</a> <span class="sep">/</span> <span aria-current="page">${keepParens(elem.name)}</span></nav>
       <h1>${keepParens(elem.name)}</h1>
     </header>
     <section class="demoFunctions" aria-labelledby="function-list">
@@ -154,7 +171,9 @@ function renderElementPage(section, elem, eIdx) {
 /* ---------- 顶栏：四个系统 ---------- */
 
 function renderTabs(activeId) {
-  tabsEl.innerHTML = SECTIONS.map(
+  tabsEl.innerHTML = `<a class="tab" href="#/cockpit" data-id="cockpit"${
+    activeId === 'cockpit' ? ' aria-current="page"' : ''
+  }>综合驾驶舱</a>` + SECTIONS.map(
     (s) => `
     <a class="tab" href="#/${s.id}" data-id="${s.id}"${
       s.id === activeId ? ' aria-current="page"' : ''
@@ -236,13 +255,10 @@ function renderPage(section) {
     })
     .join('');
 
-  const overview = section.id === SECTIONS[0].id;
   pageEl.innerHTML = `
-    ${overview ? renderOverview(section) : ''}
     <header class="sysHead">
-      ${overview
-        ? `<h2>${section.name}</h2>`
-        : `<nav class="crumb" aria-label="当前位置"><a href="#/${SECTIONS[0].id}">总览</a> <span class="sep">/</span> <span aria-current="page">${section.name}</span></nav><h1>${section.name}</h1>`}
+      <nav class="crumb" aria-label="当前位置"><a href="#/cockpit">综合驾驶舱</a> <span class="sep">/</span> <span aria-current="page">${section.name}</span></nav>
+      <h1>${section.name}</h1>
       <p class="demoLead">${section.elements.length} 个要素 · ${taskCount(section)} 项功能。点击要素名称进入功能列表。</p>
     </header>
     <div class="flow">${blocks}<p class="searchEmpty">没有匹配的要素或功能。试试更短的关键词。</p></div>
@@ -316,7 +332,7 @@ function renderItem(section, el, item, eIdx, iIdx) {
 
   pageEl.innerHTML = `
     <header class="itemHead">
-      <nav class="crumb" aria-label="当前位置"><a href="#/${SECTIONS[0].id}">总览</a> <span class="sep">/</span> <a href="#/${section.id}">${section.name}</a> <span class="sep">/</span> <a href="#/e/${section.id}/${eIdx}">${keepParens(el.name)}</a> <span class="sep">/</span> <span aria-current="page">${keepParens(item.name)}</span></nav>
+      <nav class="crumb" aria-label="当前位置"><a href="#/cockpit">综合驾驶舱</a> <span class="sep">/</span> <a href="#/${section.id}">${section.name}</a> <span class="sep">/</span> <a href="#/e/${section.id}/${eIdx}">${keepParens(el.name)}</a> <span class="sep">/</span> <span aria-current="page">${keepParens(item.name)}</span></nav>
       <h1>${keepParens(item.name)}</h1>
       <a class="demoBack" href="#/e/${section.id}/${eIdx}">← 返回上级</a>
     </header>
@@ -499,7 +515,7 @@ function renderOutputs() {
         </tr>`
         )
         .join('')
-    : `<tr><td colspan="5" class="out__empty"><strong>暂无输出记录</strong><p>此处汇总通过功能页「填写输出记录」录入的内容。<a href="#/${SECTIONS[0].id}">返回系统总览</a></p></td></tr>`;
+    : `<tr><td colspan="5" class="out__empty"><strong>暂无输出记录</strong><p>此处汇总通过功能页「填写输出记录」录入的内容。<a href="#/cockpit">返回综合驾驶舱</a></p></td></tr>`;
 
   pageEl.innerHTML = `
     <div class="outPage">
@@ -566,6 +582,7 @@ function parseRoute() {
   if (el && BY_ID[el[1]] && BY_ID[el[1]].elements[Number(el[2])]) {
     return { kind: 'elem', sysId: el[1], e: Number(el[2]) };
   }
+  if (raw === 'cockpit') return { kind: 'cockpit' };
   if (raw === 'outputs') return { kind: 'outputs', sysId: SECTIONS[0].id };
   const id = raw.startsWith('s/') ? raw.slice(2) : raw;
   return { kind: 'sys', sysId: BY_ID[id] ? id : SECTIONS[0].id };
@@ -577,6 +594,16 @@ function render() {
   const route = parseRoute();
   const section = BY_ID[route.sysId];
   const raw = location.hash.replace(/^#\/?/, '');
+  if (route.kind === 'cockpit') {
+    tabId = 'cockpit';
+    renderSidebar();
+    renderTabs(tabId);
+    renderCockpit();
+    setSearchVisible(false);
+    pageEl.scrollTop = 0;
+    document.title = '综合驾驶舱 · PSM';
+    return;
+  }
   if (route.kind === 'outputs') {
     renderSidebar(`out/${route.sysId}`);
     renderTabs(tabId);
