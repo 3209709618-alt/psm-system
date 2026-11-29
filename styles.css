@@ -1214,6 +1214,7 @@ body.is-locked { overflow: hidden; }
   font: 400 clamp(28px, 3.4vw, 46px)/1.2 var(--serif);
 }
 .overview__head > p:last-child, .demoLead { margin: var(--s2) 0 0; color: var(--ink-3); }
+.overview__head > p:last-child { max-width: 58ch; }
 .overview__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1232,7 +1233,11 @@ body.is-locked { overflow: hidden; }
 .overviewCard h2, .sysHead h2 { margin: 0; font-size: var(--t-h3); }
 .overviewCard p { margin: 0; }
 .overviewCard__count { color: var(--ink-3); font-size: var(--t-small); }
-.overviewCard__result { padding: var(--s2) 0; }
+.overviewCard__result {
+  align-self: stretch;
+  padding: var(--s2) 0;
+  border-top: 1px solid var(--edge);
+}
 .overviewCard__result strong { display: block; color: var(--ink-3); font-size: var(--t-small); }
 .demoAction {
   display: inline-flex;
