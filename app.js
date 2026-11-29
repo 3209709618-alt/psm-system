@@ -464,7 +464,7 @@ function renderOutputs() {
     ? rows
         .map(
           (r) => `
-        <tr>
+        <tr data-output-row>
           <td class="out__sys">${r.sysName}</td>
           <td class="out__path">${r.elemName}<span class="out__sep">/</span>${r.itemName}<span class="out__sep">/</span>${r.objName}</td>
           <td class="out__text">${escapeHtml(r.text)}</td>
@@ -475,7 +475,7 @@ function renderOutputs() {
         </tr>`
         )
         .join('')
-    : `<tr><td colspan="5" class="out__empty"><strong>暂无输出记录</strong><p>此处汇总通过功能页「填写输出记录」录入的内容。<a href="#/cockpit">返回综合驾驶舱</a></p></td></tr>`;
+    : `<tr data-empty-output-library><td colspan="5" class="out__empty"><strong>暂无输出记录</strong><p>此处汇总通过功能页「填写输出记录」录入的内容。<a href="#/cockpit">返回综合驾驶舱</a></p></td></tr>`;
 
   pageEl.innerHTML = `
     <div class="outPage">
@@ -483,18 +483,53 @@ function renderOutputs() {
         <h1>输出库</h1>
         <div class="outPage__meta">
           <span class="outPage__db" title="${isRemote() ? escapeHtml(PSM_API.state.db || '') : '本机浏览器存储，没有数据库'}">${isRemote() ? escapeHtml(dbBrief()) : '本机存储'}</span>
-          <span data-count>${rows.length} 条记录</span>
+          <span data-count role="status">${rows.length} 条记录</span>
           <button class="outPage__btn" type="button" data-export-csv ${rows.length ? '' : 'disabled'}>导出 CSV</button>
           <button class="outPage__btn" type="button" data-export ${rows.length ? '' : 'disabled'}>导出 JSON</button>
         </div>
       </header>
+      <div class="outSearch" role="search" aria-label="输出库数据检索">
+        <label for="outSearchInput">检索记录</label>
+        <input id="outSearchInput" type="search" placeholder="输入内容、事项、管理对象或日期" autocomplete="off" />
+        <button class="outPage__btn" type="button" data-clear-output-search hidden>清空</button>
+      </div>
       <table class="outTable">
         <thead>
           <tr><th>所属要素类</th><th>要素 / 事项 / 管理对象</th><th>输出内容</th><th>更新时间</th><th></th></tr>
         </thead>
-        <tbody>${body}</tbody>
+        <tbody>${body}<tr data-no-output-matches hidden><td colspan="5" class="out__empty"><strong>没有匹配的输出记录</strong><p>请换个关键词，或清空检索恢复全部记录。</p></td></tr></tbody>
       </table>
     </div>`;
+
+  const input = pageEl.querySelector('#outSearchInput');
+  const clearSearch = pageEl.querySelector('[data-clear-output-search]');
+  const recordCount = pageEl.querySelector('[data-count]');
+  const noMatches = pageEl.querySelector('[data-no-output-matches]');
+  const emptyLibrary = pageEl.querySelector('[data-empty-output-library]');
+  const recordRows = pageEl.querySelectorAll('[data-output-row]');
+  const searchText = rows.map((r) => [r.sysName, r.elemName, r.itemName, r.objName, r.text, fmt(r.at)].join(' ').toLowerCase());
+
+  function filterOutputs() {
+    const query = input.value.trim().toLowerCase();
+    const terms = query ? query.split(/\s+/) : [];
+    let count = 0;
+    recordRows.forEach((row, index) => {
+      const matches = terms.every((term) => searchText[index].includes(term));
+      row.hidden = !matches;
+      if (matches) count += 1;
+    });
+    recordCount.textContent = query ? `${count} / ${rows.length} 条记录` : `${rows.length} 条记录`;
+    noMatches.hidden = !query || count > 0;
+    if (emptyLibrary) emptyLibrary.hidden = Boolean(query);
+    clearSearch.hidden = input.value.length === 0;
+  }
+
+  input.addEventListener('input', filterOutputs);
+  clearSearch.addEventListener('click', () => {
+    input.value = '';
+    input.focus();
+    filterOutputs();
+  });
 
   const csvBtn = pageEl.querySelector('[data-export-csv]');
   if (csvBtn && rows.length) {
