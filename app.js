@@ -131,11 +131,22 @@ function resultList(obj) {
 
 /* 要素页：功能入口及对象、指标、风险面板 */
 function renderElementPage(section, elem, eIdx) {
+  const isLeadership = section.id === 'foundation' && eIdx === 0;
+  const objects = isLeadership ? elem.items.flatMap((item) => item.objects) : [];
   pageEl.innerHTML = `
     <header class="itemHead">
       <nav class="crumb" aria-label="当前位置"><a href="#/cockpit">综合驾驶舱</a> <span class="sep">/</span> <a href="#/${section.id}">${section.name}</a> <span class="sep">/</span> <span aria-current="page">${keepParens(elem.name)}</span></nav>
       <h1>${keepParens(elem.name)}</h1>
     </header>
+    ${isLeadership ? `
+      <div class="elementPanels">
+        <section class="elementPanel"><h2>关键指标</h2></section>
+        <section class="elementPanel">
+          <h2>管理对象</h2>
+          <ul>${objects.map((obj) => `<li>${keepParens(obj.name)}</li>`).join('')}</ul>
+        </section>
+        <section class="elementPanel"><h2>风险可视化</h2></section>
+      </div>` : `
     <section class="demoFunctions" aria-labelledby="function-list">
       <h2 id="function-list">功能列表 <span>${elem.items.length} 项</span></h2>
       <ul>${elem.items.map((item, iIdx) => `
@@ -147,7 +158,7 @@ function renderElementPage(section, elem, eIdx) {
           </a>
         </li>
       `).join('')}</ul>
-    </section>`;
+    </section>`}`;
   setSearchVisible(false);
 }
 
@@ -164,7 +175,20 @@ function renderTabs(activeId) {
   ).join('');
 }
 
-/* ---------- 系统页：按要素分组，事项直达详情 ---------- */
+/* ---------- 系统页：按要素分组，事项打开预览 ---------- */
+
+function renderItemPreview(item) {
+  const cards = item.objects.map((obj) => `
+    <dl class="itemPreview__object">
+      <dt>管理对象</dt>
+      <dd>${keepParens(obj.name)}</dd>
+      <dt>业务流程</dt>
+      <dd>${obj.flow.length ? obj.flow.map(keepParens).join(' → ') : '未登记流程'}</dd>
+      <dt>业务结果</dt>
+      <dd>${resultList(obj)}</dd>
+    </dl>`).join('');
+  return cards || '<p class="demoEmpty">此事项暂无管理对象。</p>';
+}
 
 function renderPage(section) {
   const blocks = section.elements
@@ -172,7 +196,7 @@ function renderPage(section) {
       const list = el.items
         .map(
           (it, iIdx) => `
-          <a class="itemRow" href="${itemHash(section.id, eIdx, iIdx)}">
+          <button class="itemRow" type="button" aria-haspopup="dialog" data-element="${eIdx}" data-item="${iIdx}">
             <span class="itemRow__no">${String(iIdx + 1).padStart(2, '0')}</span>
             <span class="itemRow__name">${keepParens(it.name)}</span>
             <span class="itemRow__go" aria-hidden="true">→</span>
@@ -195,7 +219,7 @@ function renderPage(section) {
     <header class="sysHead">
       <nav class="crumb" aria-label="当前位置"><a href="#/cockpit">综合驾驶舱</a> <span class="sep">/</span> <span aria-current="page">${section.name}</span></nav>
       <h1>${section.name}</h1>
-      <p class="demoLead">${section.elements.length} 个要素 · ${taskCount(section)} 项功能。点击要素名称进入功能列表。</p>
+      <p class="demoLead">${section.elements.length} 个要素 · ${taskCount(section)} 项功能。点击要素名称进入专题，点击事项查看流程与结果。</p>
     </header>
     <div class="flow">${blocks}<p class="searchEmpty">没有匹配的要素或功能。试试更短的关键词。</p></div>
     <footer class="pageFoot"><span>PSM / ELEMENTS</span><span>${section.name}</span></footer>`;
@@ -710,6 +734,14 @@ document.addEventListener('keydown', (e) => {
 
 /* 事项页：点流程环节或「输出结果」弹出小窗，内容留空待接数据库 */
 pageEl.addEventListener('click', (e) => {
+  const row = e.target.closest('.itemRow');
+  if (row) {
+    const section = BY_ID[parseRoute().sysId];
+    const item = section?.elements[row.dataset.element]?.items[row.dataset.item];
+    if (item) openModal(item.name, renderItemPreview(item));
+    return;
+  }
+
   const step = e.target.closest('.flowStep');
   if (step) {
     openModal(step.textContent.trim(), '<p class="demoEmpty">此环节暂无补充说明。</p>');
