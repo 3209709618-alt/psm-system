@@ -131,9 +131,6 @@ function resultList(obj) {
 
 /* 要素页：功能入口及对象、指标、风险面板 */
 function renderElementPage(section, elem, eIdx) {
-  const objects = [];
-  elem.items.forEach((it) => it.objects.forEach((o) => objects.push(o.name)));
-
   pageEl.innerHTML = `
     <header class="itemHead">
       <nav class="crumb" aria-label="当前位置"><a href="#/cockpit">综合驾驶舱</a> <span class="sep">/</span> <a href="#/${section.id}">${section.name}</a> <span class="sep">/</span> <span aria-current="page">${keepParens(elem.name)}</span></nav>
@@ -141,30 +138,16 @@ function renderElementPage(section, elem, eIdx) {
     </header>
     <section class="demoFunctions" aria-labelledby="function-list">
       <h2 id="function-list">功能列表 <span>${elem.items.length} 项</span></h2>
-      <ul>${elem.items.map((item, iIdx) => `<li><a href="${itemHash(section.id, eIdx, iIdx)}">${keepParens(item.name)} <span>查看功能 →</span></a></li>`).join('')}</ul>
-    </section>
-    <div class="panels">
-      <section class="panel">
-        <h2 class="panel__title">关键指标</h2>
-        <div class="panel__body">
-          <p class="panel__empty">暂无指标数据</p>
-        </div>
-      </section>
-      <section class="panel">
-        <h2 class="panel__title">管理对象</h2>
-        <div class="panel__body">
-          <ul class="objList">
-            ${objects.map((n) => `<li>${keepParens(n)}</li>`).join('')}
-          </ul>
-        </div>
-      </section>
-      <section class="panel">
-        <h2 class="panel__title">风险可视化</h2>
-        <div class="panel__body">
-          <p class="panel__empty">暂无风险图表</p>
-        </div>
-      </section>
-    </div>`;
+      <ul>${elem.items.map((item, iIdx) => `
+        <li>
+          <a href="${itemHash(section.id, eIdx, iIdx)}">
+            <span class="demoFunctions__name">${keepParens(item.name)}</span>
+            <span class="demoFunctions__go">查看功能 →</span>
+            ${item.objects.length ? `<span class="demoFunctions__objects">管理对象：${item.objects.map((o) => keepParens(o.name)).join('、')}</span>` : ''}
+          </a>
+        </li>
+      `).join('')}</ul>
+    </section>`;
   setSearchVisible(false);
 }
 
@@ -181,66 +164,19 @@ function renderTabs(activeId) {
   ).join('');
 }
 
-/* ---------- 系统页：要素分块，事项可点开小窗 ---------- */
+/* ---------- 系统页：按要素分组，事项直达详情 ---------- */
 
-function itemModalBody(item) {
-  const objs = item.objects || [];
-
-  const objList = objs.length
-    ? `<ol class="mv__objs">${objs
-        .map((o) => `<li>${keepParens(o.name)}</li>`)
-        .join('')}</ol>`
-    : '<p class="mv__none">暂无管理对象</p>';
-
-  const flowRows = objs
-    .map((o) => {
-      const chain = o.flow.length
-        ? o.flow.map((s) => keepParens(s)).join('<span class="mv__arrow">→</span>')
-        : '<span class="mv__none">暂无流程</span>';
-      return `<div class="mv__row">
-          <span class="mv__k">${keepParens(o.name)}</span>
-          <span class="mv__v mv__v--flow">${chain}</span>
-        </div>`;
-    })
-    .join('');
-
-  const outRows = objs
-    .map((o) => {
-      return `<div class="mv__row">
-          <span class="mv__k">${keepParens(o.name)}</span>
-          <div class="mv__v">${resultList(o)}</div>
-        </div>`;
-    })
-    .join('');
-
-  return `
-    <section class="mv">
-      <h3 class="mv__h">管理对象</h3>
-      ${objList}
-    </section>
-    <section class="mv">
-      <h3 class="mv__h">业务流程</h3>
-      ${flowRows || '<p class="mv__none">暂无</p>'}
-    </section>
-    <section class="mv">
-      <h3 class="mv__h">业务成果</h3>
-      ${outRows || '<p class="mv__none">暂无业务成果资料。</p>'}
-    </section>
-    ${demoExample(item)}`;
-}
-
-/* 系统页：要素分块，事项可点开小窗 */
 function renderPage(section) {
   const blocks = section.elements
     .map((el, eIdx) => {
       const list = el.items
         .map(
           (it, iIdx) => `
-          <button class="itemRow" type="button" data-sys="${section.id}" data-e="${eIdx}" data-i="${iIdx}">
+          <a class="itemRow" href="${itemHash(section.id, eIdx, iIdx)}">
             <span class="itemRow__no">${String(iIdx + 1).padStart(2, '0')}</span>
             <span class="itemRow__name">${keepParens(it.name)}</span>
             <span class="itemRow__go" aria-hidden="true">→</span>
-          </button>`
+          </a>`
         )
         .join('');
 
@@ -854,19 +790,6 @@ pageEl.addEventListener('click', (e) => {
     });
     return;
   }
-
-  /* 系统页：点事项，弹出管理对象 / 业务流程 / 业务成果 */
-  const row = e.target.closest('.itemRow');
-  if (!row) return;
-  const section = BY_ID[row.dataset.sys];
-  if (!section) return;
-  const el = section.elements[Number(row.dataset.e)];
-  const item = el && el.items[Number(row.dataset.i)];
-  if (!item) return;
-  openModal(item.name, `
-    <p class="crumb">${section.name} <span class="sep">/</span> ${keepParens(el.name)}</p>
-    ${itemModalBody(item)}
-    <a class="demoAction" href="${itemHash(section.id, Number(row.dataset.e), Number(row.dataset.i))}">查看功能详情 <span aria-hidden="true">→</span></a>`);
 });
 
 /* 顶栏搜索：在系统页里按要素名或事项名过滤 */

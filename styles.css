@@ -291,50 +291,6 @@ a { color: inherit; text-decoration: none; }
 }
 .sub__item[aria-current="page"]::before { background: var(--primary); }
 
-/* 要素页：三列面板 */
-.panels {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: var(--s5);
-  align-items: start;
-  padding: var(--s2) 0 var(--s6);
-}
-.panel {
-  border: 1px solid var(--edge);
-  border-radius: var(--r-lg);
-  background: var(--canvas);
-  overflow: hidden;
-}
-.panel__title {
-  margin: 0;
-  padding: var(--s4) var(--s5);
-  border-bottom: 1px solid var(--divider);
-  background: var(--canvas-soft);
-  font-family: var(--serif);
-  font-size: var(--t-h3);
-  font-weight: 700;
-  line-height: 1.4;
-}
-.panel__body { padding: var(--s2) var(--s5) var(--s4); }
-.panel__empty {
-  margin: 0;
-  padding: var(--s5) 0;
-  font-size: var(--t-small);
-  color: var(--ink-3);
-}
-.objList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.objList li {
-  padding: 11px 0;
-  border-bottom: 1px solid var(--divider);
-  font-size: var(--t-body);
-  color: var(--ink-2);
-}
-.objList li:last-child { border-bottom: 0; }
-
 /* ---------- 右侧主区 ---------- */
 
 .main {
@@ -571,6 +527,7 @@ a { color: inherit; text-decoration: none; }
   color: var(--ink);
   cursor: pointer;
   transition: background 0.12s ease;
+  text-decoration: none;
 }
 /* 悬停只换底色与强调色，不做位移 */
 .itemRow:hover { background: rgba(17, 17, 17, 0.035); }
@@ -806,65 +763,6 @@ a { color: inherit; text-decoration: none; }
   overflow-y: auto;
 }
 
-/* 事项小窗：管理对象 / 业务流程 / 业务成果 三段 */
-.mv { padding: 0 0 var(--s4); }
-.mv + .mv {
-  margin-top: var(--s4);
-  padding-top: var(--s4);
-  border-top: 1px solid var(--hair);
-}
-.mv__h {
-  margin: 0 0 var(--s3);
-  font-size: var(--t-micro);
-  font-weight: 700;
-  letter-spacing: 0;
-  color: var(--ink-3);
-}
-
-.mv__objs {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: mvobj;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s2) var(--s5);
-}
-.mv__objs li {
-  position: relative;
-  padding-left: 26px;
-  font-size: var(--t-body);
-  line-height: 1.6;
-}
-.mv__objs li::before {
-  counter-increment: mvobj;
-  content: counter(mvobj, decimal-leading-zero);
-  position: absolute;
-  left: 0;
-  font-family: var(--mono);
-  font-size: var(--t-micro);
-  color: var(--ink-3);
-}
-
-.mv__row {
-  display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  gap: var(--s4);
-  padding: var(--s2) 0;
-}
-.mv__row + .mv__row { border-top: 1px dotted #e6e6e6; }
-.mv__k {
-  font-size: var(--t-small);
-  color: var(--ink-3);
-  line-height: 1.7;
-}
-.mv__v {
-  font-size: var(--t-body);
-  line-height: 1.7;
-  color: var(--ink);
-}
-.mv__v--flow { color: var(--ink-2); }
-.mv__arrow { color: var(--ink-3); margin: 0 6px; }
 .mv__none { margin: 0; font-size: var(--t-small); color: var(--ink-3); }
 
 .mv__out {
@@ -1061,8 +959,6 @@ body.is-locked { overflow: hidden; }
   /* 事项小窗在窄屏改上下排列，避免流程被挤断 */
   .modal { padding: var(--s3); }
   .modal__body { padding: var(--s3) var(--s4) var(--s4); }
-  .mv__row { grid-template-columns: 1fr; gap: 2px; padding: var(--s3) 0; }
-  .mv__k { font-size: var(--t-micro); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1271,7 +1167,8 @@ body.is-locked { overflow: hidden; }
   text-decoration: none;
 }
 .demoFunctions a:hover { background: var(--canvas-tint); }
-.demoFunctions a span { white-space: nowrap; color: var(--link); font-size: var(--t-small); }
+.demoFunctions__go { white-space: nowrap; color: var(--link); font-size: var(--t-small); }
+.demoFunctions__objects { flex-basis: 100%; color: var(--ink-3); font-size: var(--t-small); font-weight: 400; }
 .objCols { flex: 0 0 auto; overflow: visible; padding: var(--s4) 0; }
 .objCard__title { text-align: left; }
 .detailLabel, .demoExample h3 { margin: 0 0 var(--s2); font-size: var(--t-body); }
@@ -1292,7 +1189,7 @@ body.is-locked { overflow: hidden; }
 .out__empty a { color: var(--link); }
 
 @media (max-width: 600px) {
-  .flow, .panels { grid-template-columns: minmax(0, 1fr); }
+  .flow { grid-template-columns: minmax(0, 1fr); }
   .cockpit__panels { grid-template-columns: minmax(0, 1fr); }
   .nb { white-space: normal; }
   .outPage__head, .outPage__meta { flex-wrap: wrap; }
