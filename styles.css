@@ -1151,6 +1151,27 @@ body.is-locked { overflow: hidden; }
 .crumb .sep { color: var(--ink-3); }
 .crumb [aria-current] { color: var(--ink); font-weight: 700; }
 .demoBack { display: inline-block; margin-top: var(--s3); font-size: var(--t-small); }
+/* 安全领导力专题的三栏 */
+.elementPanels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+  margin: var(--s5) 0;
+}
+.elementPanel { border: 1px solid var(--edge); border-top: 2px solid var(--rule); }
+.elementPanel h2 {
+  margin: 0;
+  padding: var(--s4);
+  border-bottom: 1px solid var(--edge);
+  background: var(--canvas-soft);
+  font-size: var(--t-h3);
+}
+.elementPanel ul { list-style: none; margin: 0; padding: 0 var(--s4); }
+.elementPanel li { padding: var(--s3) 0; }
+.elementPanel li + li { border-top: 1px solid var(--edge); }
+@media (max-width: 760px) {
+  .elementPanels { grid-template-columns: minmax(0, 1fr); }
+}
 .demoFunctions { margin: var(--s5) 0; }
 .demoFunctions h2 { margin: 0 0 var(--s2); font-size: var(--t-h3); }
 .demoFunctions h2 span { color: var(--ink-3); font-size: var(--t-small); font-weight: 400; }

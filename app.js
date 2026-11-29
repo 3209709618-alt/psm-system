@@ -131,11 +131,22 @@ function resultList(obj) {
 
 /* 要素页：功能入口及对象、指标、风险面板 */
 function renderElementPage(section, elem, eIdx) {
+  const isLeadership = section.id === 'foundation' && eIdx === 0;
+  const objects = isLeadership ? elem.items.flatMap((item) => item.objects) : [];
   pageEl.innerHTML = `
     <header class="itemHead">
       <nav class="crumb" aria-label="当前位置"><a href="#/cockpit">综合驾驶舱</a> <span class="sep">/</span> <a href="#/${section.id}">${section.name}</a> <span class="sep">/</span> <span aria-current="page">${keepParens(elem.name)}</span></nav>
       <h1>${keepParens(elem.name)}</h1>
     </header>
+    ${isLeadership ? `
+      <div class="elementPanels">
+        <section class="elementPanel"><h2>关键指标</h2></section>
+        <section class="elementPanel">
+          <h2>管理对象</h2>
+          <ul>${objects.map((obj) => `<li>${keepParens(obj.name)}</li>`).join('')}</ul>
+        </section>
+        <section class="elementPanel"><h2>风险可视化</h2></section>
+      </div>` : ''}
     <section class="demoFunctions" aria-labelledby="function-list">
       <h2 id="function-list">功能列表 <span>${elem.items.length} 项</span></h2>
       <ul>${elem.items.map((item, iIdx) => `
@@ -143,7 +154,7 @@ function renderElementPage(section, elem, eIdx) {
           <a href="${itemHash(section.id, eIdx, iIdx)}">
             <span class="demoFunctions__name">${keepParens(item.name)}</span>
             <span class="demoFunctions__go">查看功能 →</span>
-            ${item.objects.length ? `<span class="demoFunctions__objects">管理对象：${item.objects.map((o) => keepParens(o.name)).join('、')}</span>` : ''}
+            ${!isLeadership && item.objects.length ? `<span class="demoFunctions__objects">管理对象：${item.objects.map((o) => keepParens(o.name)).join('、')}</span>` : ''}
           </a>
         </li>
       `).join('')}</ul>
