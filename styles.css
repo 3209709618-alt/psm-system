@@ -1215,11 +1215,6 @@ body.is-locked { overflow: hidden; }
 }
 .overview__head > p:last-child, .demoLead { margin: var(--s2) 0 0; color: var(--ink-3); }
 .overview__head > p:last-child { max-width: 58ch; }
-.overview__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s4);
-}
 .overviewCard {
   display: flex;
   flex-direction: column;
@@ -1294,7 +1289,7 @@ body.is-locked { overflow: hidden; }
 .out__empty a { color: var(--link); }
 
 @media (max-width: 600px) {
-  .overview__grid, .flow, .panels { grid-template-columns: minmax(0, 1fr); }
+  .flow, .panels { grid-template-columns: minmax(0, 1fr); }
   .overview { margin-bottom: var(--s5); }
   .nb { white-space: normal; }
   .outPage__head, .outPage__meta { flex-wrap: wrap; }

@@ -70,34 +70,21 @@ function renderSidebar(activeKey, activeElemKey) {
 }
 
 /* 总览文案和示例仅供展示，不进入输出记录。 */
-const sectionIntro = {
-  foundation: ['把安全目标落实到车间和班组，明确岗位责任，组织入厂与转岗培训。', '车间年度安全工作计划、岗位培训档案'],
-  risk: ['梳理化学品危险性、工艺和设备资料，辨识生产装置与储运环节的风险，跟踪隐患整改。', '风险管控措施清单、隐患整改闭环清单'],
-  control: ['查看化工现场怎样管理设备、装置开停车、特殊作业、危化品储存和工艺设备变更。', '设备清单、安全作业票、变更管理台账'],
-  improve: ['复盘事故与未遂事件，跟踪整改，并通过绩效评估和标准化自评检查改进效果。', '事件统计分析报告、标准化自评报告'],
-};
-
-function renderOverview() {
+function renderOverview(section) {
   return `
     <section class="overview" aria-labelledby="overview-title">
       <header class="overview__head">
         <p class="demoLabel">PSM · 功能演示</p>
         <h1 id="overview-title">化工企业安全生产标准化管理体系</h1>
-        <p>面向化工企业的安全、生产与设备团队。用生产装置、罐区和检维修场景，查看岗位责任怎样落实、风险怎样管控，以及各项工作会形成哪些记录。</p>
+        <p>面向化工企业，展示如何将安全目标落实到车间和班组、明确岗位责任并组织安全培训。</p>
       </header>
-      <div class="overview__grid">
-        ${SECTIONS.map((s) => {
-          const [intro, results] = sectionIntro[s.id];
-          const entry = s.id === SECTIONS[0].id ? `#/e/${s.id}/0` : `#/${s.id}`;
-          return `<section class="overviewCard">
-            <h2>${s.name}</h2>
-            <p class="overviewCard__count">${s.elements.length} 个要素 <span aria-hidden="true">·</span> ${taskCount(s)} 项功能</p>
-            <p>${intro}</p>
-            <p class="overviewCard__result"><strong>典型业务成果</strong>${results}</p>
-            <a class="demoAction" href="${entry}" aria-label="进入演示：${s.name}">进入演示 <span aria-hidden="true">→</span></a>
-          </section>`;
-        }).join('')}
-      </div>
+      <section class="overviewCard">
+        <h2>${section.name}</h2>
+        <p class="overviewCard__count">${section.elements.length} 个要素 <span aria-hidden="true">·</span> ${taskCount(section)} 项功能</p>
+        <p>涵盖安全领导力、安全生产责任制和安全教育培训。</p>
+        <p class="overviewCard__result"><strong>典型业务成果</strong>车间年度安全工作计划、岗位培训档案</p>
+        <a class="demoAction" href="#/e/${section.id}/0" aria-label="进入演示：${section.name}">进入演示 <span aria-hidden="true">→</span></a>
+      </section>
     </section>`;
 }
 
@@ -251,7 +238,7 @@ function renderPage(section) {
 
   const overview = section.id === SECTIONS[0].id;
   pageEl.innerHTML = `
-    ${overview ? renderOverview() : ''}
+    ${overview ? renderOverview(section) : ''}
     <header class="sysHead">
       ${overview
         ? `<h2>${section.name}</h2>`
