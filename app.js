@@ -243,7 +243,7 @@ function renderItem(section, el, item, eIdx, iIdx) {
             <rect x="2.5" y="1.5" width="11" height="13" rx="1.5" fill="none" stroke="currentColor"/>
             <path d="M5 5h6M5 8h6M5 11h4" stroke="currentColor" stroke-linecap="round"/>
           </svg>
-          <span>填写输出记录</span>
+          <span>${OUTPUT_TABLES[`${item.name}/${obj.name}`] ? '查看输出结果' : '填写输出记录'}</span>
           <span class="outBtn__n" hidden>0</span>
         </button>
       </section>`;
@@ -457,10 +457,62 @@ function outputTableTitles(container) {
     .join('；');
 }
 
+const REPORT_PREFIX = 'psm-report:v1:';
+const REPORT_ATTACHMENT_LIMIT = 128 * 1024;
+const REPORT_ATTACHMENT_EXT = /\.(docx|doc|xlsx|xls|pdf)$/i;
+
+function readReport(text) {
+  if (!text.startsWith(REPORT_PREFIX)) return null;
+  try {
+    const report = JSON.parse(text.slice(REPORT_PREFIX.length));
+    return report && Array.isArray(report.tables) && report.tables.every((table) =>
+      typeof table?.title === 'string' && Array.isArray(table.rows) &&
+      table.rows.every((row) => Array.isArray(row) && row.every((cell) => typeof cell === 'string'))
+    ) ? report : null;
+  } catch {
+    return null;
+  }
+}
+
+function renderReportTables(report) {
+  return report.tables.map(({ title, rows }) => `
+      <h3>${escapeHtml(title)}</h3>
+      <div class="outTables__scroll"><table><tbody>${rows.map((row, index) => {
+        const tag = index === 0 ? 'th' : 'td';
+        return `<tr>${row.map((cell) => `<${tag}>${escapeHtml(cell)}</${tag}>`).join('')}</tr>`;
+      }).join('')}</tbody></table></div>`).join('');
+}
+
+function showSavedReport(record, time) {
+  const attachment = record.report.attachment;
+  const canDownload = typeof attachment?.name === 'string' && REPORT_ATTACHMENT_EXT.test(attachment.name) &&
+    typeof attachment.bytes === 'string' && attachment.bytes.length <= Math.ceil(REPORT_ATTACHMENT_LIMIT / 3) * 4 &&
+    /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(attachment.bytes);
+  openModal(`报告 · ${record.objName}`, `
+    <p class="outEdit__meta">${time}</p>
+    <section class="outTables" aria-label="已提交的报告">${renderReportTables(record.report)}</section>
+    ${canDownload ? `<button type="button" class="outPage__btn" data-report-download>下载附件 · ${escapeHtml(attachment.name)}</button>` : ''}`);
+  modalBody.querySelector('[data-report-download]')?.addEventListener('click', () => {
+    const bytes = Uint8Array.from(atob(attachment.bytes), (byte) => byte.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = attachment.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+}
+
 function renderOutputs(query = '', selections = []) {
   const rows = outEntries
     .filter((r) => String(r.text || '').trim())
-    .map((r) => ({ ...r, ...describeKey(r.key) }))
+    .map((record) => {
+      const report = readReport(record.text);
+      const summary = report
+        ? ['报告', ...report.tables.map((table) => table.title), report.attachment?.name].filter(Boolean).join(' · ')
+        : record.text;
+      return { ...record, ...describeKey(record.key), report, summary };
+    })
     .sort((a, b) => b.at - a.at);
 
   const fmt = (t) => {
@@ -477,7 +529,7 @@ function renderOutputs(query = '', selections = []) {
         <tr data-output-row>
           <td class="out__sys">${r.sysName}</td>
           <td class="out__path">${r.elemName}<span class="out__sep">/</span>${r.itemName}<span class="out__sep">/</span>${r.objName}</td>
-          <td class="out__text">${escapeHtml(r.text)}</td>
+          <td class="out__text">${escapeHtml(r.summary)}</td>
           <td class="out__at">${fmt(r.at)}</td>
           <td class="out__act">
             <button class="out__go" type="button" data-open-output="${index}">打开</button>
@@ -525,7 +577,7 @@ function renderOutputs(query = '', selections = []) {
   const noMatches = pageEl.querySelector('[data-no-output-matches]');
   const emptyLibrary = pageEl.querySelector('[data-empty-output-library]');
   const recordRows = pageEl.querySelectorAll('[data-output-row]');
-  const searchText = rows.map((r) => [r.sysName, r.elemName, r.itemName, r.objName, r.text, fmt(r.at)].join(' ').toLowerCase());
+  const searchText = rows.map((r) => [r.sysName, r.elemName, r.itemName, r.objName, r.summary, fmt(r.at)].join(' ').toLowerCase());
 
   const levelFields = ['sysName', 'elemName', 'itemName', 'objName'];
   const levels = [...pageEl.querySelectorAll('.outLevels select')];
@@ -585,6 +637,10 @@ function renderOutputs(query = '', selections = []) {
   pageEl.querySelectorAll('[data-open-output]').forEach((button) => {
     button.addEventListener('click', () => {
       const record = rows[Number(button.dataset.openOutput)];
+      if (record.report) {
+        showSavedReport(record, fmt(record.at));
+        return;
+      }
       const tables = OUTPUT_TABLES[`${record.itemName}/${record.objName}`];
       openModal(`输出记录 · ${record.objName}`, `<p class="outEdit__meta">${fmt(record.at)}</p>
         ${tables ? `<section class="outTables" aria-label="业务结果表格">${tables}</section>` : ''}`);
@@ -615,7 +671,7 @@ function renderOutputs(query = '', selections = []) {
       const cell = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
       const head = ['所属要素类', '要素', '事项', '管理对象', '输出内容', '更新时间'].map(cell).join(',');
       const lines = rows.map((r) =>
-        [r.sysName, r.elemName, r.itemName, r.objName, r.text, fmt(r.at)].map(cell).join(',')
+        [r.sysName, r.elemName, r.itemName, r.objName, r.summary, fmt(r.at)].map(cell).join(',')
       );
       // BOM 让 Excel 直接认出 UTF-8，中文不乱码
       const blob = new Blob(['\ufeff' + [head, ...lines].join('\r\n')], {
@@ -845,7 +901,71 @@ document.addEventListener('keydown', (e) => {
   closeDrawer();
 });
 
-/* 事项页：点流程环节或「输出结果」弹出小窗，内容留空待接数据库 */
+function openReportEditor(key, objectName, template) {
+  openModal(`报告 · ${objectName}`, `
+    <form class="reportForm">
+      <section class="outTables" aria-label="可编辑报告模板">${template}</section>
+      <label>添加已填写的文件 <input type="file" accept=".doc,.docx,.xls,.xlsx,.pdf" /></label>
+      <p class="outEdit__meta">支持 Word、Excel、PDF，每份最多 128 KB。</p>
+      <div class="outEdit__foot">
+        <span class="outEdit__hint" role="status">${isRemote() ? '' : '连接服务器后方可提交到数据库。'}</span>
+        <button class="outEdit__save" type="submit"${isRemote() ? '' : ' disabled'}>提交</button>
+      </div>
+    </form>`);
+  const form = modalBody.querySelector('.reportForm');
+  const tables = [...form.querySelectorAll('table')];
+  const titles = [...form.querySelectorAll('h3')].map((heading) => heading.textContent);
+  const submit = form.querySelector('button[type="submit"]');
+  const status = form.querySelector('[role="status"]');
+  for (const table of tables) {
+    for (const cell of table.querySelectorAll('td')) {
+      const field = document.createElement('textarea');
+      field.rows = cell.cellIndex > 1 ? 3 : 2;
+      field.value = cell.innerText;
+      field.setAttribute('aria-label', `${table.rows[0].cells[cell.cellIndex].textContent} · 第 ${cell.parentElement.rowIndex} 行`);
+      cell.replaceChildren(field);
+    }
+  }
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!isRemote() || submit.disabled) return;
+    const file = form.querySelector('input[type="file"]').files[0];
+    if (file && (!REPORT_ATTACHMENT_EXT.test(file.name) || !file.size || file.size > REPORT_ATTACHMENT_LIMIT)) {
+      status.textContent = '请选择 128 KB 以内的非空 Word、Excel 或 PDF 文件。';
+      return;
+    }
+    const report = { tables: tables.map((table, index) => ({
+      title: titles[index],
+      rows: [...table.rows].map((row) => [...row.cells].map((cell) =>
+        cell.querySelector('textarea')?.value ?? cell.textContent)),
+    })) };
+    submit.disabled = true;
+    status.textContent = '正在提交…';
+    try {
+      if (file) {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let binary = '';
+        for (let offset = 0; offset < bytes.length; offset += 8192) {
+          binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+        }
+        report.attachment = { name: file.name, bytes: btoa(binary) };
+      }
+      const result = await saveOutput(key, REPORT_PREFIX + JSON.stringify(report));
+      if (!result.ok) throw new Error(result.error);
+      syncOutCount();
+      markAllOutBtns();
+      if (form.isConnected && !modalEl.hidden) {
+        status.textContent = '已提交到数据库，可在输出库查看。';
+        submit.textContent = '已提交';
+      }
+    } catch (error) {
+      status.textContent = `提交失败：${error.message}`;
+      submit.disabled = false;
+    }
+  });
+}
+
+/* 事项页：报告、流程环节和输出结果弹窗 */
 pageEl.addEventListener('click', (e) => {
   const row = e.target.closest('.itemRow');
   if (row) {
@@ -857,7 +977,18 @@ pageEl.addEventListener('click', (e) => {
 
   const step = e.target.closest('.flowStep');
   if (step) {
-    openModal(step.textContent.trim(), '<p class="demoEmpty">此环节暂无补充说明。</p>');
+    const title = step.textContent.trim();
+    const route = parseRoute();
+    const item = BY_ID[route.sysId]?.elements[route.e]?.items[route.i];
+    if (title === '报告' && item?.name === '事故事件管理') {
+      const objectName = item.objects[Number(step.dataset.obj)].name;
+      const template = OUTPUT_TABLES[`${item.name}/${objectName}`];
+      if (template) {
+        openReportEditor(outKey(route.sysId, route.e, route.i, objectName), objectName, template);
+        return;
+      }
+    }
+    openModal(title, '<p class="demoEmpty">此环节暂无补充说明。</p>');
     return;
   }
 
@@ -871,10 +1002,44 @@ pageEl.addEventListener('click', (e) => {
     if (!obj) return;
 
     const key = outKey(route.sysId, route.e, route.i, obj.name);
+    const tables = OUTPUT_TABLES[`${item.name}/${obj.name}`];
+    if (tables) {
+      let result = null;
+      for (const entry of listOutput(key)) {
+        result = readReport(entry.text);
+        if (result) break;
+      }
+      const title = `输出结果 · ${obj.name}`;
+      const content = result ? renderReportTables(result) : tables;
+      openModal(title, `
+        ${result ? '' : '<p class="outEdit__meta">结果模板</p>'}
+        <section class="outTables" aria-label="业务结果表格">${content}</section>
+        <div class="outEdit__foot">
+          <span></span>
+          <button class="outEdit__save" type="button" data-download-result>下载文件</button>
+        </div>`);
+      modalBody.querySelector('[data-download-result]').addEventListener('click', () => {
+        const heading = escapeHtml(title);
+        const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>${heading}</title><style>
+          body{font-family:system-ui,sans-serif;margin:24px}
+          table{border-collapse:collapse;width:100%}
+          th,td{border:1px solid #ccc;padding:8px;text-align:left;vertical-align:top;white-space:pre-wrap}
+          th{background:#f4f4f4}
+          </style></head><body><h1>${heading}</h1>${result ? '' : '<p>结果模板</p>'}${content}</body></html>`;
+        const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${title}.html`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+      return;
+    }
+
     const n = countOutput(key);
     const last = listOutput(key)[0];
-    const tables = OUTPUT_TABLES[`${item.name}/${obj.name}`];
-
     openModal(
       `输出结果 · ${obj.name}`,
       `<div class="outEdit">
@@ -883,12 +1048,10 @@ pageEl.addEventListener('click', (e) => {
              last ? ` · 最近 ${escapeHtml(fmtTime(last.at))}` : ''
            }${isRemote() ? '' : ' · 仅本机浏览器'}
          </p>
-         ${tables
-           ? `<section class="outTables" aria-label="业务结果表格">${tables}</section>`
-           : '<textarea class="outEdit__area" rows="6" placeholder="本次填报内容。提交后这里会清空，等你下一次提交，不会覆盖以前的记录。"></textarea>'}
+         <textarea class="outEdit__area" rows="6" placeholder="本次填报内容。提交后这里会清空，等你下一次提交，不会覆盖以前的记录。"></textarea>
          <div class="outEdit__foot">
            <span class="outEdit__hint" data-hint>${
-             tables ? '' : (isRemote() ? '提交后存入服务器数据库' : '提交后存在本机浏览器')
+             isRemote() ? '提交后存入服务器数据库' : '提交后存在本机浏览器'
            }</span>
            <button class="outEdit__save" type="button" data-save>提交</button>
          </div>
@@ -899,10 +1062,9 @@ pageEl.addEventListener('click', (e) => {
     const hint = modalBody.querySelector('[data-hint]');
     const saveBtn = modalBody.querySelector('[data-save]');
     const nEl = modalBody.querySelector('[data-n]');
-    const outputTitles = outputTableTitles(modalBody);
 
     saveBtn.addEventListener('click', async () => {
-      const text = area ? area.value.trim() : outputTitles;
+      const text = area.value.trim();
       if (!text) {
         hint.textContent = '内容为空，写一句再提交';
         return;
@@ -918,11 +1080,11 @@ pageEl.addEventListener('click', (e) => {
         saveBtn.textContent = '重试';
         return;
       }
-      if (area) area.value = '';
+      area.value = '';
       if (nEl) nEl.textContent = String(res.count);
       hint.textContent = isRemote()
-        ? `已提交第 ${res.count} 条${area ? '，输入框已清空' : ''}`
-        : `已存入本机第 ${res.count} 条${area ? '，输入框已清空' : ''}`;
+        ? `已提交第 ${res.count} 条，输入框已清空`
+        : `已存入本机第 ${res.count} 条，输入框已清空`;
       saveBtn.textContent = '已提交';
       markOutBtn(out, res.count);
       syncOutCount();
@@ -932,7 +1094,7 @@ pageEl.addEventListener('click', (e) => {
         closeModal();
       }, 900);
     });
-    area?.addEventListener('input', () => {
+    area.addEventListener('input', () => {
       if (saveBtn.textContent === '重试') {
         saveBtn.textContent = '提交';
         hint.textContent = isRemote() ? '提交后存入服务器数据库' : '提交后存在本机浏览器';

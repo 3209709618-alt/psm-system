@@ -1281,3 +1281,19 @@ body.is-locked { overflow: hidden; }
   vertical-align: top;
 }
 .outTables th { background: var(--canvas-soft); }
+
+.reportForm textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 4em;
+  padding: 4px;
+  border: 1px solid var(--edge);
+  font: inherit;
+  color: inherit;
+  background: var(--canvas);
+  resize: vertical;
+}
+.reportForm input[type="file"] { max-width: 100%; }
+.reportForm .outEdit__save:disabled { opacity: 0.55; cursor: default; }
+.outTables td { white-space: pre-wrap; overflow-wrap: anywhere; }
