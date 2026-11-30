@@ -1104,6 +1104,20 @@ body.is-locked { overflow: hidden; }
 }
 .outSearch input::placeholder { color: var(--ink-3); }
 .outSearch button { min-height: 44px; }
+.outLevels { display: flex; flex-wrap: wrap; gap: var(--s2); min-width: 0; }
+.outLevels select {
+  min-width: 0;
+  max-width: min(100%, 200px);
+  min-height: 44px;
+  padding: var(--s2);
+  border: 1px solid var(--field-border);
+  border-radius: var(--r-sm);
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+}
+.outLevels select:disabled { color: var(--ink-3); background: var(--canvas-soft); }
+
 
 .outTable {
   width: 100%;
@@ -1132,9 +1146,12 @@ body.is-locked { overflow: hidden; }
 .out__text { white-space: pre-wrap; color: var(--ink); }
 .out__blank { color: var(--ink-3); }
 .out__at { width: 130px; font-family: var(--mono); font-size: var(--t-micro); color: var(--ink-3); white-space: nowrap; }
-.out__act { width: 60px; text-align: right; }
-.out__go { font-size: var(--t-small); color: var(--link); text-decoration: none; }
-.out__go:hover { text-decoration: underline; }
+.out__act { width: 96px; text-align: right; white-space: nowrap; }
+.out__go { padding: 2px 4px; border: 0; background: none; font: inherit; font-size: var(--t-small); color: var(--link); cursor: pointer; }
+.out__go:hover:enabled { text-decoration: underline; }
+.out__delete { color: var(--ink-3); }
+.out__delete:disabled { opacity: 0.55; cursor: default; }
+.outRecord__text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .out__empty { padding: var(--s7) 0; text-align: center; color: var(--ink-3); }
 
 /* 综合驾驶舱与演示路径 */
@@ -1251,3 +1268,16 @@ body.is-locked { overflow: hidden; }
   .nb { white-space: normal; }
   .outPage__head, .outPage__meta { flex-wrap: wrap; }
 }
+
+.outTables { margin-bottom: var(--s4); }
+.outTables h3 { margin: var(--s4) 0 var(--s2); font-size: var(--t-body); }
+.outTables p { margin: 0 0 var(--s2); }
+.outTables__scroll { overflow-x: auto; margin-bottom: var(--s3); }
+.outTables table { width: 100%; min-width: 440px; border-collapse: collapse; }
+.outTables th, .outTables td {
+  padding: var(--s2);
+  border: 1px solid var(--edge);
+  text-align: left;
+  vertical-align: top;
+}
+.outTables th { background: var(--canvas-soft); }

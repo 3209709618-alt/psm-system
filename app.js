@@ -129,36 +129,22 @@ function resultList(obj) {
     : '<p class="mv__none">现有资料未列明此对象的成果类型。</p>';
 }
 
-/* 要素页：功能入口及对象、指标、风险面板 */
-function renderElementPage(section, elem, eIdx) {
-  const isLeadership = section.id === 'foundation' && eIdx === 0;
-  const objects = isLeadership ? elem.items.flatMap((item) => item.objects) : [];
+/* 要素页：指标、管理对象、风险面板 */
+function renderElementPage(section, elem) {
+  const objects = elem.items.flatMap((item) => item.objects);
   pageEl.innerHTML = `
     <header class="itemHead">
       <nav class="crumb" aria-label="当前位置"><a href="#/cockpit">综合驾驶舱</a> <span class="sep">/</span> <a href="#/${section.id}">${section.name}</a> <span class="sep">/</span> <span aria-current="page">${keepParens(elem.name)}</span></nav>
       <h1>${keepParens(elem.name)}</h1>
     </header>
-    ${isLeadership ? `
-      <div class="elementPanels">
-        <section class="elementPanel"><h2>关键指标</h2></section>
-        <section class="elementPanel">
-          <h2>管理对象</h2>
-          <ul>${objects.map((obj) => `<li>${keepParens(obj.name)}</li>`).join('')}</ul>
-        </section>
-        <section class="elementPanel"><h2>风险可视化</h2></section>
-      </div>` : `
-    <section class="demoFunctions" aria-labelledby="function-list">
-      <h2 id="function-list">功能列表 <span>${elem.items.length} 项</span></h2>
-      <ul>${elem.items.map((item, iIdx) => `
-        <li>
-          <a href="${itemHash(section.id, eIdx, iIdx)}">
-            <span class="demoFunctions__name">${keepParens(item.name)}</span>
-            <span class="demoFunctions__go">查看功能 →</span>
-            ${item.objects.length ? `<span class="demoFunctions__objects">管理对象：${item.objects.map((o) => keepParens(o.name)).join('、')}</span>` : ''}
-          </a>
-        </li>
-      `).join('')}</ul>
-    </section>`}`;
+    <div class="elementPanels">
+      <section class="elementPanel"><h2>关键指标</h2></section>
+      <section class="elementPanel">
+        <h2>管理对象</h2>
+        <ul>${objects.map((obj) => `<li>${keepParens(obj.name)}</li>`).join('')}</ul>
+      </section>
+      <section class="elementPanel"><h2>风险可视化</h2></section>
+    </div>`;
   setSearchVisible(false);
 }
 
@@ -230,6 +216,7 @@ function renderPage(section) {
 /* ---------- 事项页：一个管理对象一列，流程环节竖排，列底是输出 ---------- */
 
 function renderItem(section, el, item, eIdx, iIdx) {
+  const hasOutputTables = item.objects.some((obj) => OUTPUT_TABLES[`${item.name}/${obj.name}`]);
   const cols = item.objects
     .map((obj, oIdx) => {
       const steps = obj.flow.length
@@ -247,10 +234,10 @@ function renderItem(section, el, item, eIdx, iIdx) {
         <h2 class="objCard__title">${keepParens(obj.name)}</h2>
         <h3 class="detailLabel">业务流程</h3>
         <ol class="flowSteps">${steps}</ol>
-        <section class="detailResult">
+        ${hasOutputTables ? '' : `<section class="detailResult">
           <h3 class="detailLabel">业务成果</h3>
           ${resultList(obj)}
-        </section>
+        </section>`}
         <button class="outBtn" type="button" data-obj="${oIdx}">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
             <rect x="2.5" y="1.5" width="11" height="13" rx="1.5" fill="none" stroke="currentColor"/>
@@ -297,7 +284,7 @@ function renderItem(section, el, item, eIdx, iIdx) {
       <a class="demoBack" href="#/e/${section.id}/${eIdx}">← 返回上级</a>
     </header>
     <div class="objCols">${cols || '<p class="demoEmpty">此功能暂无管理对象和流程资料。</p>'}</div>
-    ${demoExample(item)}
+    ${hasOutputTables ? '' : demoExample(item)}
     ${pager}`;
   setSearchVisible(false);
 }
@@ -337,6 +324,7 @@ function markAllOutBtns() {
 
 /* 内存缓存：所有提交记录（每次保存追加一条，不覆盖） */
 let outEntries = [];
+const OUTPUT_STORE = 'psm:outputs:v1';
 
 const isRemote = () => PSM_API.state.mode === 'remote';
 
@@ -389,10 +377,9 @@ const hasOutput = (key) => countOutput(key) > 0;
 /* 早期版本用 psm:output:<key> 存纯文本，迁到 v1 结构；v1 由 api.js 读走 */
 function migrateLegacyOutputs() {
   const LEGACY = 'psm:output:';
-  const STORE = 'psm:outputs:v1';
   let store = {};
   try {
-    store = JSON.parse(localStorage.getItem(STORE) || '{}');
+    store = JSON.parse(localStorage.getItem(OUTPUT_STORE) || '{}');
   } catch (err) {
     store = {};
   }
@@ -410,7 +397,7 @@ function migrateLegacyOutputs() {
   }
   if (touched) {
     try {
-      localStorage.setItem(STORE, JSON.stringify(store));
+      localStorage.setItem(OUTPUT_STORE, JSON.stringify(store));
     } catch (err) {
       /* 存不下就算了，原文已迁走 */
     }
@@ -447,7 +434,30 @@ function syncOutCount() {
 
 /* ---------- 输出库：所有填过的输出集中在这里 ---------- */
 
-function renderOutputs() {
+function deleteLocalOutput(record) {
+  const stored = JSON.parse(localStorage.getItem(OUTPUT_STORE) || '[]');
+  const matches = (candidate) => candidate && (candidate.id || 0) === record.id &&
+    candidate.text === record.text && (Number(candidate.at) || 0) === record.at;
+  if (Array.isArray(stored)) {
+    const index = stored.findIndex((entry) => entry.key === record.key && matches(entry));
+    if (index < 0) throw new Error('记录已变更，请刷新后重试。');
+    stored.splice(index, 1);
+  } else {
+    if (!Object.hasOwn(stored, record.key) || !matches(stored[record.key])) {
+      throw new Error('记录已变更，请刷新后重试。');
+    }
+    delete stored[record.key];
+  }
+  localStorage.setItem(OUTPUT_STORE, JSON.stringify(stored));
+}
+
+function outputTableTitles(container) {
+  return [...container.querySelectorAll('.outTables h3')]
+    .map((heading) => heading.textContent.replace(/^（\d+）/, ''))
+    .join('；');
+}
+
+function renderOutputs(query = '', selections = []) {
   const rows = outEntries
     .filter((r) => String(r.text || '').trim())
     .map((r) => ({ ...r, ...describeKey(r.key) }))
@@ -463,14 +473,16 @@ function renderOutputs() {
   const body = rows.length
     ? rows
         .map(
-          (r) => `
+          (r, index) => `
         <tr data-output-row>
           <td class="out__sys">${r.sysName}</td>
           <td class="out__path">${r.elemName}<span class="out__sep">/</span>${r.itemName}<span class="out__sep">/</span>${r.objName}</td>
           <td class="out__text">${escapeHtml(r.text)}</td>
           <td class="out__at">${fmt(r.at)}</td>
           <td class="out__act">
-            <a class="out__go" href="#/i/${r.sysId}/${r.eIdx}/${r.iIdx}">打开</a>
+            <button class="out__go" type="button" data-open-output="${index}">打开</button>
+            <button class="out__go out__delete" type="button" data-delete-output="${index}"${isRemote()
+              ? ' disabled title="服务器暂不支持单条删除" aria-label="删除（服务器暂不支持单条删除）"' : ''}>删除</button>
           </td>
         </tr>`
         )
@@ -492,12 +504,18 @@ function renderOutputs() {
         <label for="outSearchInput">检索记录</label>
         <input id="outSearchInput" type="search" placeholder="输入内容、事项、管理对象或日期" autocomplete="off" />
         <button class="outPage__btn" type="button" data-clear-output-search hidden>清空</button>
+        <div class="outLevels" role="group" aria-label="分级筛选">
+          <select aria-label="系统"><option value="">全部系统</option></select>
+          <select aria-label="要素"><option value="">全部要素</option></select>
+          <select aria-label="事项"><option value="">全部事项</option></select>
+          <select aria-label="管理对象"><option value="">全部管理对象</option></select>
+        </div>
       </div>
       <table class="outTable">
         <thead>
           <tr><th>所属要素类</th><th>要素 / 事项 / 管理对象</th><th>输出内容</th><th>更新时间</th><th></th></tr>
         </thead>
-        <tbody>${body}<tr data-no-output-matches hidden><td colspan="5" class="out__empty"><strong>没有匹配的输出记录</strong><p>请换个关键词，或清空检索恢复全部记录。</p></td></tr></tbody>
+        <tbody>${body}<tr data-no-output-matches hidden><td colspan="5" class="out__empty"><strong>没有匹配的输出记录</strong><p>请调整关键词或筛选条件。</p></td></tr></tbody>
       </table>
     </div>`;
 
@@ -509,26 +527,86 @@ function renderOutputs() {
   const recordRows = pageEl.querySelectorAll('[data-output-row]');
   const searchText = rows.map((r) => [r.sysName, r.elemName, r.itemName, r.objName, r.text, fmt(r.at)].join(' ').toLowerCase());
 
+  const levelFields = ['sysName', 'elemName', 'itemName', 'objName'];
+  const levels = [...pageEl.querySelectorAll('.outLevels select')];
+  const matchesLevels = (record, selections) => selections.every((select, index) =>
+    !select.value || record[levelFields[index]] === select.value
+  );
+
+  function updateLevels(start = 0) {
+    for (let index = start; index < levels.length; index++) {
+      const select = levels[index];
+      const parents = levels.slice(0, index);
+      const names = new Set(rows.filter((record) => matchesLevels(record, parents))
+        .map((record) => record[levelFields[index]]).filter(Boolean));
+      select.options.length = 1;
+      select.disabled = parents.some((parent) => !parent.value) || !names.size;
+      if (!select.disabled) {
+        for (const name of names) select.add(new Option(name, name));
+      }
+    }
+  }
+
   function filterOutputs() {
     const query = input.value.trim().toLowerCase();
     const terms = query ? query.split(/\s+/) : [];
+    const filtering = Boolean(query) || levels.some((select) => select.value);
     let count = 0;
     recordRows.forEach((row, index) => {
-      const matches = terms.every((term) => searchText[index].includes(term));
+      const matches = matchesLevels(rows[index], levels) && terms.every((term) => searchText[index].includes(term));
       row.hidden = !matches;
       if (matches) count += 1;
     });
-    recordCount.textContent = query ? `${count} / ${rows.length} 条记录` : `${rows.length} 条记录`;
-    noMatches.hidden = !query || count > 0;
-    if (emptyLibrary) emptyLibrary.hidden = Boolean(query);
+    recordCount.textContent = filtering ? `${count} / ${rows.length} 条记录` : `${rows.length} 条记录`;
+    noMatches.hidden = !filtering || count > 0;
+    if (emptyLibrary) emptyLibrary.hidden = filtering;
     clearSearch.hidden = input.value.length === 0;
   }
 
+  input.value = query;
+  levels.forEach((select, index) => {
+    updateLevels(index);
+    if ([...select.options].some((option) => option.value === selections[index])) {
+      select.value = selections[index];
+    }
+  });
+  filterOutputs();
+  levels.forEach((select, index) => select.addEventListener('change', () => {
+    updateLevels(index + 1);
+    filterOutputs();
+  }));
   input.addEventListener('input', filterOutputs);
   clearSearch.addEventListener('click', () => {
     input.value = '';
     input.focus();
     filterOutputs();
+  });
+
+  pageEl.querySelectorAll('[data-open-output]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const record = rows[Number(button.dataset.openOutput)];
+      const tables = OUTPUT_TABLES[`${record.itemName}/${record.objName}`];
+      openModal(`输出记录 · ${record.objName}`, `<p class="outEdit__meta">${fmt(record.at)}</p>
+        ${tables ? `<section class="outTables" aria-label="业务结果表格">${tables}</section>` : ''}`);
+      if (!tables || record.text !== outputTableTitles(modalBody)) {
+        modalBody.insertAdjacentHTML('beforeend', `<div class="outRecord__text">${escapeHtml(record.text)}</div>`);
+      }
+    });
+  });
+  pageEl.querySelectorAll('[data-delete-output]:enabled').forEach((button) => {
+    button.addEventListener('click', async () => {
+      if (!window.confirm('确认删除这条输出记录？')) return;
+      const record = rows[Number(button.dataset.deleteOutput)];
+      try {
+        deleteLocalOutput(record);
+      } catch (err) {
+        openModal('删除失败', `<p>${escapeHtml(err.message || '无法更新本机记录。')}</p>`);
+        return;
+      }
+      await initOutputs();
+      syncOutCount();
+      if (parseRoute().kind === 'outputs') renderOutputs(input.value, levels.map((select) => select.value));
+    });
   });
 
   const csvBtn = pageEl.querySelector('[data-export-csv]');
@@ -637,7 +715,7 @@ function render() {
     openId = section.id;
     renderSidebar(null, `${section.id}/${route.e}`);
     renderTabs(tabId);
-    renderElementPage(section, el, route.e);
+    renderElementPage(section, el);
     pageEl.scrollTop = 0;
     document.title = `${el.name} · ${section.name}`;
     return;
@@ -795,6 +873,7 @@ pageEl.addEventListener('click', (e) => {
     const key = outKey(route.sysId, route.e, route.i, obj.name);
     const n = countOutput(key);
     const last = listOutput(key)[0];
+    const tables = OUTPUT_TABLES[`${item.name}/${obj.name}`];
 
     openModal(
       `输出结果 · ${obj.name}`,
@@ -804,10 +883,12 @@ pageEl.addEventListener('click', (e) => {
              last ? ` · 最近 ${escapeHtml(fmtTime(last.at))}` : ''
            }${isRemote() ? '' : ' · 仅本机浏览器'}
          </p>
-         <textarea class="outEdit__area" rows="6" placeholder="本次填报内容。提交后这里会清空，等你下一次提交，不会覆盖以前的记录。"></textarea>
+         ${tables
+           ? `<section class="outTables" aria-label="业务结果表格">${tables}</section>`
+           : '<textarea class="outEdit__area" rows="6" placeholder="本次填报内容。提交后这里会清空，等你下一次提交，不会覆盖以前的记录。"></textarea>'}
          <div class="outEdit__foot">
            <span class="outEdit__hint" data-hint>${
-             isRemote() ? '提交后存入服务器数据库' : '提交后存在本机浏览器'
+             tables ? '' : (isRemote() ? '提交后存入服务器数据库' : '提交后存在本机浏览器')
            }</span>
            <button class="outEdit__save" type="button" data-save>提交</button>
          </div>
@@ -818,15 +899,17 @@ pageEl.addEventListener('click', (e) => {
     const hint = modalBody.querySelector('[data-hint]');
     const saveBtn = modalBody.querySelector('[data-save]');
     const nEl = modalBody.querySelector('[data-n]');
-    area.value = '';
+    const outputTitles = outputTableTitles(modalBody);
 
     saveBtn.addEventListener('click', async () => {
-      if (!area.value.trim()) {
+      const text = area ? area.value.trim() : outputTitles;
+      if (!text) {
         hint.textContent = '内容为空，写一句再提交';
         return;
       }
       saveBtn.disabled = true;
-      const res = await saveOutput(key, area.value);
+      hint.textContent = '';
+      const res = await saveOutput(key, text);
       if (!res.ok) {
         saveBtn.disabled = false;
         hint.textContent = isRemote()
@@ -835,11 +918,11 @@ pageEl.addEventListener('click', (e) => {
         saveBtn.textContent = '重试';
         return;
       }
-      area.value = '';
+      if (area) area.value = '';
       if (nEl) nEl.textContent = String(res.count);
       hint.textContent = isRemote()
-        ? `已提交第 ${res.count} 条，输入框已清空`
-        : `已存入本机第 ${res.count} 条，输入框已清空`;
+        ? `已提交第 ${res.count} 条${area ? '，输入框已清空' : ''}`
+        : `已存入本机第 ${res.count} 条${area ? '，输入框已清空' : ''}`;
       saveBtn.textContent = '已提交';
       markOutBtn(out, res.count);
       syncOutCount();
@@ -849,7 +932,7 @@ pageEl.addEventListener('click', (e) => {
         closeModal();
       }, 900);
     });
-    area.addEventListener('input', () => {
+    area?.addEventListener('input', () => {
       if (saveBtn.textContent === '重试') {
         saveBtn.textContent = '提交';
         hint.textContent = isRemote() ? '提交后存入服务器数据库' : '提交后存在本机浏览器';
